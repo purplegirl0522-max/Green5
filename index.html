@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蒲公英：森之傳說 —— 終極冒險版</title>
+    <style>
+        :root {
+            --bg-deep: #05110c;
+            --card-green: #0b251a;
+            --forest-leaf: #2d6a4f;
+            --light-mint: #d8f3dc;
+            --magic-gold: #ffca3a;
+            --pure-white: #ffffff;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            font-family: "Microsoft JhengHei", sans-serif; 
+            /* 初始背景：淺綠色 */
+            background: radial-gradient(circle at center, #95d5b2 0%, #2d6a4f 100%);
+            color: var(--light-mint);
+            overflow: hidden; display: flex; justify-content: center; align-items: center; 
+            transition: background 1.5s ease;
+        }
+
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #1b4332 0%, #05110c 100%);
+            z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; 
+            color: var(--pure-white); text-align: center;
+        }
+        .start-btn {
+            margin-top: 30px; padding: 15px 50px; background: var(--magic-gold); color: #0b251a;
+            border: none; border-radius: 50px; font-size: 1.5rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 0 20px rgba(255,202,58,0.4); transition: 0.3s;
+        }
+        .start-btn:hover { transform: scale(1.05); box-shadow: 0 0 40px var(--magic-gold); }
+
+        #game-box {
+            background: var(--card-green);
+            width: 90%; max-width: 500px; padding: 25px; border-radius: 30px;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8), 0 0 15px rgba(45, 106, 79, 0.4); 
+            border: 2px solid var(--forest-leaf);
+            position: relative; display: none; flex-direction: column;
+        }
+
+        .badge-bar { display: flex; justify-content: center; gap: 8px; margin-bottom: 15px; }
+        .badge { width: 35px; height: 35px; background: rgba(255,255,255,0.05); border-radius: 50%; display: flex; align-items: center; justify-content: center; opacity: 0.2; filter: grayscale(1); border: 1px solid rgba(255,255,255,0.1); transition: 0.5s; font-size: 1rem; }
+        .badge.active { opacity: 1; filter: grayscale(0); border: 1.5px solid var(--magic-gold); background: rgba(255,202,58,0.1); transform: scale(1.1); }
+
+        #stageCanvas { width: 100%; height: 160px; border-radius: 20px; margin-bottom: 15px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.05); }
+
+        .dialogue { background: rgba(255, 255, 255, 0.04); padding: 15px; border-radius: 12px; border-left: 5px solid var(--magic-gold); margin-bottom: 15px; font-size: 0.9rem; color: var(--pure-white); line-height: 1.6; }
+        .question { font-weight: bold; color: var(--magic-gold); margin-bottom: 15px; font-size: 1.05rem; }
+
+        .opt-btn { display: block; width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid var(--forest-leaf); border-radius: 12px; background: rgba(255,255,255,0.03); color: var(--light-mint); cursor: pointer; text-align: left; font-size: 0.95rem; transition: 0.2s; }
+        .opt-btn:hover:not(:disabled) { background: var(--forest-leaf); color: white; transform: translateX(5px); }
+
+        #modal-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 100; border-radius: 27px; }
+        #modal-box { background: var(--card-green); width: 85%; padding: 25px; border-radius: 20px; text-align: center; border: 2px solid var(--magic-gold); color: white; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-note { text-align: left; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; font-size: 0.85rem; line-height: 1.6; border-left: 4px solid var(--magic-gold); }
+
+        /* 彈窗內松鼠跳躍動畫 */
+        .modal-squirrel-jump {
+            display: inline-block;
+            animation: squirrelBounce 0.6s infinite ease-in-out;
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+        @keyframes squirrelBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes popIn { from {transform: scale(0.5); opacity: 0;} to {transform: scale(1); opacity: 1;} }
+    </style>
+</head>
+<body>
+
+    <div id="yt-player-container" style="position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;"></div>
+
+    <div id="start-screen">
+        <div style="font-size: 4rem; margin-bottom: 10px;">🌲</div>
+        <h1 style="font-size: 2.2rem; margin-bottom: 5px; color:var(--magic-gold)">蒲公英：森之傳說</h1>
+        <p style="font-size: 1rem; opacity: 0.8; color: var(--light-mint)">—— 尋找消失的綠奇蹟</p>
+        <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; margin-top: 20px; border: 1px solid var(--forest-leaf);">
+            <p style="margin: 0;">🛡️ <b>玩家身分：</b> 蒲公英森林特派員</p>
+            <p style="margin: 10px 0 0 0; font-size: 0.9rem;">收集 5 枚「綠意徽章」，阻止伐木機前進，讓森林重新綻放！</p>
+        </div>
+        <button class="start-btn" onclick="startGame()">🌿 開始冒險</button>
+    </div>
+
+    <div id="game-box">
+        <div id="modal-overlay">
+            <div id="modal-box">
+                <div id="modal-emoji-container"></div>
+                <h2 id="modal-title" style="color:var(--magic-gold); margin: 10px 0;">🎁 獲得獎勵！</h2>
+                <h3 id="badge-name" style="margin-bottom: 20px; color: var(--pure-white);"></h3>
+                <div class="modal-note">
+                    <strong id="note-label" style="color:var(--magic-gold)">💡 蒲公英筆記：</strong><br>
+                    <span id="note-content" style="color: var(--light-mint)"></span>
+                </div>
+                <button id="modal-btn" class="start-btn" style="font-size:1rem; padding:10px 30px; margin-top: 20px;" onclick="closeModal()">繼續冒險 ➔</button>
+            </div>
+        </div>
+
+        <div class="badge-bar">
+            <div id="b0" class="badge">🐿️</div><div id="b1" class="badge">♻️</div><div id="b2" class="badge">✨</div><div id="b3" class="badge">🚽</div><div id="b4" class="badge">🛡️</div>
+        </div>
+
+        <canvas id="stageCanvas"></canvas>
+
+        <div id="ui-content">
+            <div id="dialogue" class="dialogue"></div>
+            <div id="question" class="question"></div>
+            <div id="options"></div>
+        </div>
+    </div>
+
+<script>
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    var firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+    var ytPlayer;
+    function onYouTubeIframeAPIReady() {
+        ytPlayer = new YT.Player('yt-player-container', {
+            height: '1', width: '1', videoId: '_o_fD1EgMx8',
+            playerVars: { 'autoplay': 0, 'controls': 0, 'loop': 1, 'playlist': '_o_fD1EgMx8' }
+        });
+    }
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 400; canvas.height = 160;
+    let time = 0;
+    let bgHum; 
+    let finalState = 'none'; 
+    let treeProgress = 0; 
+    let isFinalChoice = false;
+    let modalType = 'success';
+
+    let squirrelAction = 'idle'; 
+
+    function playSound(type) {
+        if (type === 'hum' && !bgHum) {
+            bgHum = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            bgHum.type = 'sawtooth'; bgHum.frequency.setValueAtTime(50, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.01, audioCtx.currentTime); bgHum.connect(gain); gain.connect(audioCtx.destination);
+            bgHum.start();
+        } else if (type === 'hum' && bgHum) { bgHum.stop(); bgHum = null; }
+        else {
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            if(type === 'success') {
+                osc.frequency.setValueAtTime(523, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            } else if(type === 'error') {
+                osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
+            }
+            osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+        }
+    }
+
+    function drawStage() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        time += 0.05;
+
+        if (finalState === 'none') {
+            if (isFinalChoice) {
+                ctx.textAlign = "center";
+                ctx.font = "bold 16px Microsoft JhengHei";
+                ctx.fillStyle = "rgba(255,255,255,0.7)";
+                ctx.fillText("🧻 原生紙漿衛生紙", 100, 85);
+                ctx.fillStyle = "#ffca3a"; ctx.font = "bold 24px Arial"; ctx.fillText("vs", 200, 85);
+                ctx.fillStyle = "#ffffff"; ctx.font = "bold 16px Microsoft JhengHei"; ctx.fillText("🌿 環保衛生紙", 300, 85);
+            } else if (currentLvl === 0) {
+                ctx.fillStyle = "#888"; const shake = Math.sin(time*20)*2;
+                ctx.fillRect(160+shake, 80, 80, 50);
+                ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.beginPath(); ctx.arc(170+shake-(time*10%20), 70-(time*10%20), 5+(time%1)*5, 0, Math.PI*2); ctx.fill();
+            } else if (currentLvl === 1) {
+                ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+                for(let i=0; i<3; i++) { ctx.beginPath(); ctx.arc(200, 80, 20 + i*15 + Math.sin(time)*5, time + i, time + i + Math.PI*1.5); ctx.stroke(); }
+            } else if (currentLvl === 2) {
+                for(let i=0; i<15; i++) {
+                    ctx.fillStyle = i%2===0 ? "#ff4d4d" : "#ff8585";
+                    const x = 160 + i*6; const y = 140 - Math.abs(Math.sin(time*4 + i))*40;
+                    ctx.beginPath(); ctx.moveTo(x, 140); ctx.quadraticCurveTo(x+3, y, x+6, 140); ctx.fill();
+                }
+                const papers = ["📰", "📄", "🗞️"]; ctx.font = "20px Arial";
+                papers.forEach((p, i) => { ctx.fillText(p, 170 + i * 30, 70 + Math.sin(time*2 + i) * 15); });
+            } else if (currentLvl === 3) {
+                ctx.strokeStyle = "#ade8f4"; ctx.lineWidth = 3;
+                for(let i=0; i<5; i++) { ctx.beginPath(); ctx.ellipse(200, 80, 60 - i*10, 30 - i*5, time*2, 0, Math.PI*2); ctx.stroke(); }
+            } else if (currentLvl === 4) {
+                const icons = ["👟", "🌲", "🍓"]; ctx.textAlign = "center"; ctx.font = "30px Arial";
+                icons.forEach((icon, i) => { const x = 100 + i * 100; ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.strokeRect(x - 40, 60, 80, 45); ctx.fillText(icon, x, 95); });
+            }
+        } else if (finalState === 'hero') {
+            if (treeProgress < 1) treeProgress += 0.01;
+            for(let i=0; i<5; i++) {
+                const x = 80 + i*60; const angle = (1 - treeProgress) * (Math.PI / 2);
+                ctx.save(); ctx.translate(x, 130); ctx.rotate(-angle);
+                ctx.fillStyle = "#5d4037"; ctx.fillRect(-5, -40, 10, 40);
+                ctx.fillStyle = "#2d6a4f"; ctx.beginPath(); ctx.arc(0, -45, 20, 0, Math.PI*2); ctx.fill(); ctx.restore();
+            }
+        } else if (finalState === 'passerby') {
+            ctx.filter = "grayscale(1)";
+            for(let i=0; i<5; i++) { const x = 80 + i*60; ctx.fillStyle = "#3e2723"; ctx.fillRect(x-10, 120, 20, 10); ctx.beginPath(); ctx.moveTo(x, 110); ctx.lineTo(x+30, 130); ctx.stroke(); }
+        }
+
+        // 僅在非最終選擇狀態下顯示畫布松鼠反饋
+        if (squirrelAction !== 'idle' && !isFinalChoice) {
+            ctx.save();
+            ctx.font = "30px Arial";
+            ctx.textAlign = "left";
+            let sqY = 145;
+            if (squirrelAction === 'jump') {
+                sqY -= Math.abs(Math.sin(time * 10)) * 20;
+                ctx.fillText("💖", 20, sqY - 30);
+                ctx.fillText("🐿️", 20, sqY);
+            } else if (squirrelAction === 'sad') {
+                ctx.translate(35, 145);
+                ctx.rotate(0.3); 
+                ctx.fillText("🐿️", -15, 0);
+                ctx.fillText("💦", 10, -20);
+            }
+            ctx.restore();
+        }
+
+        requestAnimationFrame(drawStage);
+    }
+
+    function updateForestVisuals() {
+        const progress = currentLvl / (gameData.length - 1);
+        const r1 = Math.floor(149 + (11 - 149) * progress);
+        const g1 = Math.floor(213 + (37 - 213) * progress);
+        const b1 = Math.floor(178 + (26 - 178) * progress);
+        const r2 = Math.floor(45 + (5 - 45) * progress);
+        const g2 = Math.floor(106 + (17 - 106) * progress);
+        const b2 = Math.floor(79 + (12 - 79) * progress);
+        document.body.style.background = `radial-gradient(circle at center, rgb(${r1},${g1},${b1}) 0%, rgb(${r2},${g2},${b2}) 100%)`;
+    }
+
+    const gameData = [
+        { 
+            badge: "【限時拆彈】伐木機停看聽", 
+            dialogue: "小松鼠指著機器大喊：「這台機器每吃掉一公噸的木頭，就會產出一堆普通白色衛生紙。快告訴機器停止的密碼，不然它要繼續砍樹了！」", 
+            q: "🐿️ 密碼挑戰\n生產一公噸的原生紙漿（普通衛生紙），大約要犧牲幾棵樹？", 
+            options: ["(A) 5 棵", "(B) 12 棵", "(C) 20 棵"], 
+            correct: 2, 
+            note: "沒錯！就是 20 棵樹。選 C 的你讓整片小森林保住了！小松鼠感激地抱住你的大腿。",
+            hum: true 
+        },
+        { 
+            badge: "【鍊金術】廢紙變綠金", 
+            dialogue: "森林祭司拿出這疊廢紙：「這不是垃圾，這是被遺忘的寶藏！只要加入蒲公英的 100% 再生魔法，就能創造奇蹟。」", 
+            q: "🐿️ 鍊金挑戰\n使用「100%再生紙漿」製造蒲公英衛生紙，可以減少多少比例的森林砍伐？", 
+            options: ["(A) 30%", "(B) 50%", "(C) 100%"], 
+            correct: 2, 
+            note: "蒲公英堅持不砍任何一棵原生樹木。我們讓資源循環，成功讓森林完整度維持在100%。" 
+        },
+        { 
+            badge: "【聖火淨化】400度的洗禮", 
+            dialogue: "小動物們小聲嘀咕：「再生衛生紙真的乾淨嗎？」蒲公英立刻點燃聖火：「看好了！這是蒲公英的烈火淨化儀式！」", 
+            q: "🐿️ 淨化挑戰\n為了保證超級衛生，蒲公英會用幾度的「超高溫殺菌」來洗禮每一抽衛生紙？", 
+            options: ["(A) 100°C", "(B) 200°C", "(C) 400°C"], 
+            correct: 2, 
+            note: "蒲公英採用嚴選之回收紙，對原料的雜質、雜物嚴格把關，經脫墨與400℃以上高溫殺菌等處理工序。髒東西一個也跑不掉！" 
+        },
+        { 
+            badge: "【逃脫魔法】馬桶大冒險", 
+            dialogue: "你來到森林迷宮的盡頭，發現這裡不留垃圾！只要能「隱形」消失在水裡的人，才是真正的環保高手。", 
+            q: "🐿️ 消失挑戰\n蒲公英衛生紙用完後，可以施展「消失魔法」丟進馬桶嗎？", 
+            options: [ "(A) 可以！它遇到水會乖乖分解，瞬間消失", "(B) 不行！馬桶會尖叫然後塞住", "(C) 要看馬桶今天有沒有胃口" ], 
+            correct: 0, 
+            note: "蒲公英環保衛生紙分子間構造鬆軟、纖維短，在水流的快速運轉下，即能分散為細小纖維，因此可以沖入馬桶沒問題!" 
+        },
+        { 
+            badge: "【圖騰辨識】守護者的認證", 
+            dialogue: "森林之王現身，遞出一捲蒲公英：「這捲紙上有一個代表『國際森林守護』的神秘圖騰，認出它，你就是傳奇。」", 
+            q: "🐿️ 圖騰挑戰\n看到哪一個標誌，代表這捲紙是符合國際標準、愛護森林的？", 
+            options: ["(A) ⚡️ 閃電", "(B) 🌲 FSC™ 認證標誌", "(C) 🍓 愛心"], 
+            correct: 1, 
+            note: "沒錯！FSC認證就是森林的身分證。現在你已經滿5枚微章，擁有拯救世界的能量了！" 
+        }
+    ];
+
+    let currentLvl = 0;
+
+    function startGame() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (ytPlayer && typeof ytPlayer.playVideo === 'function') ytPlayer.playVideo();
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-box').style.display = 'flex';
+        updateForestVisuals();
+        playSound('hum'); drawStage(); render();
+    }
+
+    function render() {
+        squirrelAction = 'idle'; 
+        const data = gameData[currentLvl];
+        document.getElementById('dialogue').innerText = data.dialogue;
+        document.getElementById('question').innerText = data.q;
+        const optArea = document.getElementById('options'); optArea.innerHTML = '';
+        data.options.forEach((opt, i) => {
+            const btn = document.createElement('button'); btn.className = 'opt-btn'; btn.innerText = opt;
+            btn.onclick = () => {
+                if(i === data.correct) {
+                    modalType = 'success';
+                    squirrelAction = 'jump';
+                    if(data.hum) playSound('hum'); 
+                    playSound('success'); 
+                    showModal(data.badge, data.note);
+                } else { 
+                    modalType = 'error';
+                    squirrelAction = 'sad';
+                    playSound('error'); 
+                    showModal("再想一下！", "森林正在等你拯救...");
+                }
+            };
+            optArea.appendChild(btn);
+        });
+    }
+
+    function showModal(title, note) {
+        const overlay = document.getElementById('modal-overlay');
+        const mEmojiContainer = document.getElementById('modal-emoji-container');
+        const mTitle = document.getElementById('modal-title');
+        const mBadge = document.getElementById('badge-name');
+        const mNoteLabel = document.getElementById('note-label');
+        const mNoteContent = document.getElementById('note-content');
+        const mBtn = document.getElementById('modal-btn');
+
+        if (modalType === 'success') {
+            mEmojiContainer.innerHTML = '<div class="modal-squirrel-jump">🐿️💖</div>';
+            mTitle.innerText = "🎁 獲得獎勵！";
+            mBadge.innerText = title;
+            mNoteLabel.style.display = "block";
+            mNoteContent.innerText = note;
+            mBtn.innerText = "繼續冒險 ➔";
+        } else {
+            mEmojiContainer.innerHTML = '<div style="font-size:3rem">🐿️💦</div>';
+            mTitle.innerText = title;
+            mBadge.innerText = "";
+            mNoteLabel.style.display = "none";
+            mNoteContent.innerText = note;
+            mBtn.innerText = "重新思考";
+        }
+        overlay.style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('modal-overlay').style.display = 'none';
+        if (modalType === 'success') {
+            currentLvl++;
+            updateForestVisuals();
+            if(currentLvl < gameData.length) render(); else showFinal();
+        } else {
+            squirrelAction = 'idle';
+        }
+    }
+
+    function showFinal() {
+        isFinalChoice = true;
+        squirrelAction = 'idle'; // 進入最終畫面，重置松鼠狀態
+        document.getElementById('ui-content').innerHTML = `
+            <div class="dialogue">天空烏雲散去，你站在結帳櫃檯前，左手是原生紙漿衛生紙，右手是剛才用魔法守護的「蒲公英環保衛生紙」。<br><br>你願意按下「魔法轉化」，把你的購買清單變成守護森林的希望嗎？</div>
+            <button class="opt-btn" style="background:var(--forest-leaf); color:white; text-align:center;" onclick="finish('hero')">魔法啟動！支持蒲公英，守護森林</button>
+            <button class="opt-btn" style="text-align:center; opacity:0.6;" onclick="finish('passerby')">維持原狀，讓森林繼續哭泣</button>
+        `;
+    }
+
+    function finish(choice) {
+        finalState = choice;
+        squirrelAction = 'idle'; // 確保最後的畫面沒有松鼠跳躍動畫
+        const box = document.getElementById('game-box');
+        if(choice === 'hero') {
+            box.innerHTML = `
+                <div style="text-align:center; animation:popIn 0.8s;">
+                    <div style="font-size:3rem; margin-bottom:10px;">🏆</div>
+                    <h1 style="color:var(--magic-gold); margin:0;">蒲公英傳奇守護者</h1>
+                    <div class="badge-bar" style="margin:20px 0;">
+                        <div class="badge active">🐿️</div><div class="badge active">♻️</div><div class="badge active">✨</div><div class="badge active">🚽</div><div class="badge active">🛡️</div>
+                    </div>
+                    <div style="border: 1px solid var(--forest-leaf); padding: 20px; border-radius: 15px;">
+                        <p>森林綻放了無數蒲公英種子，小松鼠們在樹上為你歡呼！</p>
+                        <p style="color:var(--magic-gold); font-weight:bold;">感謝你讓 20 棵樹寶寶平安長大！🌲</p>
+                    </div>
+                    <button class="start-btn" style="padding:10px 30px; margin-top:20px;" onclick="location.reload()">🔄 再玩一次</button>
+                </div>`;
+        } else {
+            box.innerHTML = `
+                <div style="text-align:center; color:#666;">
+                    <h1>森林路過的小路人</h1>
+                    <p>畫面變為灰階，小松鼠落寞地坐在木樁上。森林還在等待它的英雄出現...</p>
+                    <button class="start-btn" onclick="location.reload()">重新挑戰</button>
+                </div>`;
+        }
+    }
+</script>
+</body>
+</html>
